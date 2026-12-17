@@ -74,6 +74,7 @@ func poll() -> int:
 		var peer: ENetPacketPeer = ev[1]
 		match ev[0]:
 			ENetConnection.EVENT_CONNECT:
+				P.set_drop_timeout(peer)
 				_ids[peer] = _next_id
 				_peers[_next_id] = peer
 				_next_id += 1

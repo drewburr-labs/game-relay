@@ -25,6 +25,7 @@ A room-code relay for online games: GDScript on a headless Godot 4.7, shipped as
 ```bash
 godot --headless --path . --import
 godot --headless --path . --script tests/test_relay_metrics.gd
+godot --headless --path . --script tests/test_relay_timeout.gd
 godot --headless --path . --script res://run_relay.gd -- --port=24680 --metrics-port=24681
 godot --headless --path . --script res://relay_probe.gd -- 127.0.0.1:24680
 docker build -t game-relay .

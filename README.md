@@ -17,6 +17,7 @@ It's plain GDScript running on a headless Godot 4.7, packaged as a container.
 | `example/chat.gd` | the smallest game that uses the relay, to copy from |
 | `relay_probe.gd` | checks a running relay end to end |
 | `tests/test_relay_metrics.gd` | a relay with a few games going over loopback, scraped like Prometheus would |
+| `tests/test_relay_timeout.gd` | a player goes quiet for 12 s and is still in the game when they come back |
 | `Dockerfile` | the image: pinned Godot and tini, linux/amd64 and linux/arm64 |
 
 The scripts load each other by relative path, so they work here, in the image, and from whatever folder a game copies them into. The commands below run from this folder.
@@ -101,6 +102,7 @@ Refusals: 1 bad request, 2 outdated (a different protocol version), 3 relay full
 ### Good to know
 
 - **The host is the game.** When the host leaves, its room closes and everyone in it is disconnected. There's no host migration.
+- **Drop-outs:** a player whose connection goes quiet stays in the game for 20 s (`DROP_AFTER_MSEC`) before the relay and their own end give up, so a short Wi-Fi or mobile drop-out doesn't kick anyone. Their packets wait and arrive when they're back, so expect a stall, not a gap. A player who leaves with `close()` is gone at once; one whose game crashes or loses its network shows up as `peer_out` (or, for the host, `closed`) only after those 20 s.
 - **Ids:** the host is 1; clients get ids from 2 up, never reused while the relay runs.
 - **Your versions are up to you.** The relay doesn't check whether two builds of your game can play together. Check that yourself when a client joins (Saucer Showdown sends a HELLO with its protocol number, and the host turns away mismatches with a reason). Or put the version in your game id (`my-tank-game/4`) so mismatched builds can't find each other's rooms.
 - **Ping:** `relay_ping()` is only the round trip to the relay. Measure the trip to the host yourself.
@@ -140,6 +142,10 @@ Run the tests yourself with:
 
 ```bash
 godot --headless --path . --script tests/test_relay_metrics.gd
+```
+
+```bash
+godot --headless --path . --script tests/test_relay_timeout.gd
 ```
 
 ## Check a relay

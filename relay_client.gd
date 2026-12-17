@@ -13,6 +13,7 @@ extends RefCounted
 ##           "data": handle(ev[1], ev[2], ev[3])            # from id, bytes, channel
 ##           "refused": print(ev[2])                        # ev[1] is a P.Refusal
 ##           "failed", "closed": pass                      # couldn't connect / connection lost
+##                                                         # (after P.DROP_AFTER_MSEC without a word)
 ##   relay.send(P.HOST_ID, bytes)    # client -> host; host: a client id, or 0 for every client
 ##
 ## Events arrive in order. After "refused", "failed" or "closed" the client is
@@ -20,7 +21,7 @@ extends RefCounted
 ## multiplayer (RPCs, MultiplayerSynchronizer); you send bytes yourself.
 
 const P = preload("relay_protocol.gd")
-const CONNECT_TIMEOUT_MS := 8000
+const CONNECT_TIMEOUT_MS := 8000 # to reach the relay at all; once in, see P.DROP_AFTER_MSEC
 
 var is_host := false
 var my_id := 0 # 1 for the host, once "joined" has arrived
@@ -70,6 +71,7 @@ func _connect(address: String, port: int, channel_count: int) -> Error:
 		_conn.destroy()
 		_conn = null
 		return ERR_CANT_CONNECT
+	P.set_drop_timeout(_server)
 	_started_ms = Time.get_ticks_msec()
 	return OK
 

@@ -38,6 +38,14 @@ const MAX_ROOM_CLIENTS := 31 # per room, besides the host
 const MAX_GAME_ID := 32
 const MAX_CHANNELS := 8
 const HOST_ID := 1
+## How long either end waits for the other to answer before calling the
+## connection lost: at least DROP_AFTER_MSEC, up to DROP_AFTER_MAX_MSEC on a
+## slow line. ENet's own default gives up after 5 to 8 s, which a short
+## Wi-Fi or mobile drop-out outlasts. A clean leave (close()) is still seen at
+## once; only a machine that vanishes (crash, cable out) takes this long to be
+## noticed. Not part of the wire format: changing it doesn't touch VERSION.
+const DROP_AFTER_MSEC := 20000
+const DROP_AFTER_MAX_MSEC := 30000
 
 enum { HOST = 1, JOIN = 2, DATA = 3, ROOM = 10, JOINED = 11, ERROR = 12, PEER_IN = 13, PEER_OUT = 14 }
 
@@ -84,6 +92,11 @@ static func valid_game_id(game_id: String) -> bool:
 		if c < 0x21 or c > 0x7e:
 			return false
 	return true
+
+
+## Give `peer` the relay's patience (DROP_AFTER_MSEC) instead of ENet's.
+static func set_drop_timeout(peer: ENetPacketPeer) -> void:
+	peer.set_timeout(32, DROP_AFTER_MSEC, DROP_AFTER_MAX_MSEC) # 32 is ENet's own limit
 
 
 ## "kx4pz " -> "KX4PZ", or "" if it can't be a room code.
