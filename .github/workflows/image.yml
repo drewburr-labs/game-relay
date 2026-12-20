@@ -59,6 +59,7 @@ jobs:
           ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path . --import
           ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path . --script tests/test_relay_metrics.gd
           ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path . --script tests/test_relay_timeout.gd
+          ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path . --script tests/test_relay_send_error.gd
 
       - uses: docker/setup-buildx-action@v3
 

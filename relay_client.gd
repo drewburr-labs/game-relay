@@ -85,22 +85,34 @@ func is_linked() -> bool:
 func poll() -> Array:
 	if _conn == null or _closed:
 		return []
-	var ev: Array = _conn.service(0)
+	var ev: Array = _service()
 	while ev[0] != ENetConnection.EVENT_NONE and not _closed:
 		match ev[0]:
 			ENetConnection.EVENT_CONNECT:
 				_server.send(0, _hello, ENetPacketPeer.FLAG_RELIABLE)
 			ENetConnection.EVENT_RECEIVE:
 				_receive(_server.get_packet(), ev[3])
-			ENetConnection.EVENT_DISCONNECT, ENetConnection.EVENT_ERROR:
+			ENetConnection.EVENT_DISCONNECT:
+				_end("closed" if _linked else "failed")
+			ENetConnection.EVENT_ERROR:
+				# The system refused to send or receive one packet. That's a lost
+				# packet, not a lost connection: try again at the next poll. If it
+				# goes on, ENet's timeout (P.DROP_AFTER_MSEC) ends it as usual.
+				if _server.is_active() and _server.get_state() != ENetPacketPeer.STATE_DISCONNECTED:
+					break
 				_end("closed" if _linked else "failed")
 		if not _closed:
-			ev = _conn.service(0)
+			ev = _service()
 	if not _closed and not _linked and Time.get_ticks_msec() - _started_ms > CONNECT_TIMEOUT_MS:
 		_end("failed")
 	var out := _events
 	_events = []
 	return out
+
+
+## On its own so tests/test_relay_send_error.gd can make it fail.
+func _service() -> Array:
+	return _conn.service(0)
 
 
 func _receive(p: PackedByteArray, channel: int) -> void:
