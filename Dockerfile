@@ -6,7 +6,7 @@
 # the metrics from inside your own network.
 #
 #   docker build -t game-relay .
-#   docker run -p 24680:24680/udp game-relay
+#   docker run -p 24680:24680/udp -e RELAY_KEY=some-long-secret game-relay
 #
 # It runs the relay's GDScript (this folder) on a headless Godot. CI
 # (.github/workflows/image.yml) tests, builds and pushes it.
@@ -23,8 +23,8 @@ ARG TINI_VERSION
 ARG TARGETARCH
 ARG SHA512_X86_64=9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
 ARG SHA512_ARM64=dd59918da086bd49bde2f5450b5e567ff8650cbde9abbd7b8f4ca1197ff8c609baa38834666d032deafb47099078d7822279e2a0e06e5665745468f26533e7e2
-# tini, so the relay stops promptly on SIGTERM (PID 1 ignores signals it has
-# no handler for, and Godot has none).
+# tini, to be PID 1: it passes SIGTERM on to relay.sh, which has the relay
+# hand its games over before it stops.
 ARG TINI_SHA256_AMD64=c5b0666b4cb676901f90dfcb37106783c5fe2077b04590973b885950611b30ee
 ARG TINI_SHA256_ARM64=eae1d3aa50c48fb23b8cbdf4e369d0910dfc538566bfd09df89a774aa84a48b9
 RUN apt-get update \
@@ -56,12 +56,12 @@ COPY --from=godot /tini /usr/local/bin/tini
 WORKDIR /relay
 # Only what the server runs: no client, probe, example or tests. A new server
 # script needs adding here.
-COPY project.godot relay_protocol.gd relay_server.gd relay_metrics.gd relay_metrics_http.gd run_relay.gd ./
+COPY project.godot relay_protocol.gd relay_server.gd relay_metrics.gd relay_metrics_http.gd run_relay.gd relay.sh ./
 # Godot keeps its user data under HOME; give it somewhere writable. (It also
 # logs a harmless "libfontconfig.so.1" line at startup: there are no fonts
 # to load on a headless server.)
 ENV HOME=/tmp
 USER 65532:65532
 EXPOSE 24680/udp 24681/tcp
-ENTRYPOINT ["tini", "--", "godot", "--headless", "--path", "/relay", "--script", "res://run_relay.gd", "--"]
+ENTRYPOINT ["tini", "--", "sh", "/relay/relay.sh"]
 CMD ["--port=24680", "--metrics-port=24681"]

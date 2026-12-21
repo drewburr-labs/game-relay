@@ -79,6 +79,7 @@ func _init() -> void:
 	_current = "a line that's really gone still ends"
 	for c: FlakyClient in [host, player]:
 		c.always_fail = true
+		c.resume_after_loss_ms = 500 # (getting back in has a test of its own)
 		c._server.set_timeout(32, 1000, 2000) # (not the full 20 s)
 	var end := Time.get_ticks_msec() + 8000
 	while Time.get_ticks_msec() < end and not (_saw(host, "closed") and _saw(player, "closed")):

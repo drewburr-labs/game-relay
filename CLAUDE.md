@@ -15,8 +15,9 @@ A room-code relay for online games: GDScript on a headless Godot 4.7, shipped as
 
 - The scripts sit at the repo root and load each other by relative path, because games copy `relay_protocol.gd` and `relay_client.gd` into folders of their own. Those two must depend on nothing but each other.
 - Nothing here may know about a particular game. Saucer Showdown (`drewburr-labs/saucer-showdown`) is one user: it keeps a copy of `relay_protocol.gd`, `relay_client.gd`, `relay_server.gd` and `relay_metrics.gd` in its `relay/` folder, refreshed from a tag of this repo by its `tools/update_relay.sh`. A change here reaches the game only after a new tag and that script.
-- Bump `VERSION` in `relay_protocol.gd` only when the relay's wire format changes; clients with another version are refused, so games must update alongside the relay.
+- Bump `VERSION` in `relay_protocol.gd` only when the relay's wire format changes. The relay takes games from `MIN_VERSION` up, so shipped builds keep working; a game newer than the relay is refused, so deploy the relay first.
 - Metrics (`relay_metrics.gd`, listed in README.md) are served on a private TCP port, never the games' UDP port, and must never name a room code or a player's address.
+- Rooms must survive a restart: anything a room needs to carry on has to come back from the players' signed seats or the host's RESUME (see `relay_protocol.gd`), since the next relay starts with nothing. Changing what a seat holds ends every game at that deploy.
 - A new server script needs adding to the Dockerfile's `COPY`.
 - The image is `ghcr.io/drewburr-labs/game-relay`, pushed by `.github/workflows/image.yml` on every push to `main` that touches more than docs or `example/`.
 
@@ -27,6 +28,7 @@ godot --headless --path . --import
 godot --headless --path . --script tests/test_relay_metrics.gd
 godot --headless --path . --script tests/test_relay_timeout.gd
 godot --headless --path . --script tests/test_relay_send_error.gd
+godot --headless --path . --script tests/test_relay_resume.gd
 godot --headless --path . --script res://run_relay.gd -- --port=24680 --metrics-port=24681
 godot --headless --path . --script res://relay_probe.gd -- 127.0.0.1:24680
 docker build -t game-relay .

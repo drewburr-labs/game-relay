@@ -51,6 +51,11 @@ func _process(delta: float) -> bool:
 				print(line)
 				if relay.is_host:
 					relay.send(0, ev[2]) # the host passes each line on to everyone
+			"resuming":
+				print("lost the relay, getting back in...")
+			"resumed":
+				# After a crash (false) a real game would send everything afresh.
+				print("back in%s" % ("" if ev[1] else ", but a few lines may be missing"))
 			"refused":
 				print("the relay said no: %s" % ev[2])
 				quit(1)

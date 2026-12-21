@@ -2,10 +2,16 @@ extends SceneTree
 ## Entry point for the relay server; the Docker image runs this. From this
 ## folder:
 ##   godot --headless --path . --script res://run_relay.gd -- [--port=24680] [--bind=*]
-##       [--metrics-port=24681] [--metrics-bind=*]
+##       [--metrics-port=24681] [--metrics-bind=*] [--stop-file=PATH]
 ## With --metrics-port it also serves its metrics over HTTP on that TCP port
 ## (relay_metrics_http.gd). Keep that port private: only the UDP port needs
 ## to face the internet.
+##
+## With the environment variable RELAY_KEY set (a secret of 16 characters or
+## more, the same at every start), games carry on after the relay restarts.
+## Godot can't catch SIGTERM, so to stop it properly, create the file named by
+## --stop-file: it hands its rooms over and quits within 6 s. relay.sh, which
+## the image runs, does that on SIGTERM.
 
 const RelayServer = preload("relay_server.gd")
 const MetricsHttp = preload("relay_metrics_http.gd")
@@ -17,6 +23,7 @@ func _initialize() -> void:
 	var bind := "*"
 	var metrics_port := 0
 	var metrics_bind := "*"
+	var stop_file := ""
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--port="):
 			port = int(a.trim_prefix("--port="))
@@ -26,7 +33,16 @@ func _initialize() -> void:
 			metrics_port = int(a.trim_prefix("--metrics-port="))
 		elif a.begins_with("--metrics-bind="):
 			metrics_bind = a.trim_prefix("--metrics-bind=")
+		elif a.begins_with("--stop-file="):
+			stop_file = a.trim_prefix("--stop-file=")
 	var relay := RelayServer.new()
+	relay.key = OS.get_environment("RELAY_KEY").to_utf8_buffer()
+	if relay.key.is_empty():
+		print("RELAY_KEY isn't set: games will end when the relay restarts")
+	elif relay.key.size() < RelayServer.MIN_KEY:
+		printerr("RELAY_KEY is too short: use %d characters or more" % RelayServer.MIN_KEY)
+		quit(1)
+		return
 	var err := relay.start(port, bind)
 	if err != OK:
 		printerr("can't listen on udp %s:%d: %s" % [bind, port, error_string(err)])
@@ -48,6 +64,7 @@ func _initialize() -> void:
 	var last_report := Time.get_ticks_msec()
 	var quiet_since := Time.get_ticks_msec()
 	var last_http := 0
+	var last_stop_check := 0
 	while true:
 		if relay.poll() > 0:
 			quiet_since = Time.get_ticks_msec()
@@ -56,6 +73,15 @@ func _initialize() -> void:
 		if http != null and Time.get_ticks_msec() - last_http >= 20:
 			last_http = Time.get_ticks_msec()
 			http.poll()
+		if stop_file != "" and Time.get_ticks_msec() - last_stop_check >= 100:
+			last_stop_check = Time.get_ticks_msec()
+			if FileAccess.file_exists(stop_file):
+				relay.begin_stop()
+		if relay.is_stopped():
+			relay.stop()
+			print("[%s] stopped" % Time.get_datetime_string_from_system(true))
+			quit(0)
+			return
 		if Time.get_ticks_msec() - last_report > 600000:
 			last_report = Time.get_ticks_msec()
 			print("[%s] %d rooms, %d peers" % [Time.get_datetime_string_from_system(true), relay.room_count(), relay.peer_count()])

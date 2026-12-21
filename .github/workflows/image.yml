@@ -60,6 +60,7 @@ jobs:
           ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path . --script tests/test_relay_metrics.gd
           ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path . --script tests/test_relay_timeout.gd
           ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path . --script tests/test_relay_send_error.gd
+          ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path . --script tests/test_relay_resume.gd
 
       - uses: docker/setup-buildx-action@v3
 
@@ -75,7 +76,7 @@ jobs:
 
       - name: Smoke test the image
         run: |
-          docker run -d --name relay -p 24680:24680/udp -p 127.0.0.1:24681:24681 relay:test
+          docker run -d --name relay -e RELAY_KEY=only-for-this-smoke-test -p 24680:24680/udp -p 127.0.0.1:24681:24681 relay:test
           ok=0
           for i in 1 2 3; do
             if timeout 30 ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path . --script res://relay_probe.gd -- 127.0.0.1:24680; then
@@ -92,6 +93,7 @@ jobs:
           start=$(date +%s)
           docker stop relay
           echo "stopped in $(( $(date +%s) - start )) s"
+          test "$(docker inspect -f '{{.State.ExitCode}}' relay)" = 0 || { echo "it was killed instead of stopping by itself"; ok=0; }
           test "$ok" = 1
 
       - name: Log in to GHCR

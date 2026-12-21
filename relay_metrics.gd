@@ -43,6 +43,7 @@ class Game:
 	var name := ""
 	var rooms_opened := 0
 	var rooms_closed := 0
+	var rooms_resumed := 0 # taken over from a relay that stopped
 	var joins := 0
 	var packets := 0 # game packets passed on
 	var bytes := 0 # and their payload
@@ -102,7 +103,7 @@ func render(open: Dictionary, connections: int, max_rooms: int, max_connections:
 	for g: Game in games:
 		labels[g] = "game=\"%s\"" % g.name.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
 
-	_head(o, "relay_info", "gauge", "Always 1; protocol is the relay protocol version it speaks.")
+	_head(o, "relay_info", "gauge", "Always 1; protocol is the newest relay protocol version it speaks.")
 	o.append("relay_info{protocol=\"%d\"} 1" % P.VERSION)
 
 	var gauges := [
@@ -121,6 +122,7 @@ func render(open: Dictionary, connections: int, max_rooms: int, max_connections:
 	var counters := [
 		["relay_rooms_opened_total", "Rooms opened.", func(g: Game) -> int: return g.rooms_opened],
 		["relay_rooms_closed_total", "Rooms closed (their host left).", func(g: Game) -> int: return g.rooms_closed],
+		["relay_rooms_resumed_total", "Rooms carried on from a relay that stopped (not counted as opened again).", func(g: Game) -> int: return g.rooms_resumed],
 		["relay_room_joins_total", "Times a client got into a room.", func(g: Game) -> int: return g.joins],
 		["relay_game_packets_total", "Game packets the relay took in to pass on.", func(g: Game) -> int: return g.packets],
 		["relay_game_bytes_total", "Bytes of game payload in those packets.", func(g: Game) -> int: return g.bytes],

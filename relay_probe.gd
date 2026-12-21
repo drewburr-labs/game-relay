@@ -45,6 +45,8 @@ func _initialize() -> void:
 					if ev[1] == guest_id and ev[2].get_string_from_utf8() == "pong" and ev[3] == 1:
 						print("  friend %d -> host: ok" % guest_id)
 						print("relay OK (%d ms)" % (Time.get_ticks_msec() - t0))
+						g.close() # don't leave the relay waiting for us
+						h.close()
 						quit(0)
 						return
 				"refused":
