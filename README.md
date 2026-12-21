@@ -18,6 +18,7 @@ It's plain GDScript running on a headless Godot 4.7, packaged as a container.
 | `relay_probe.gd` | checks a running relay end to end |
 | `tests/test_relay_metrics.gd` | a relay with a few games going over loopback, scraped like Prometheus would |
 | `tests/test_relay_timeout.gd` | a player goes quiet for 12 s and is still in the game when they come back |
+| `tests/test_relay_send_error.gd` | a player's computer fails to send for a moment and they stay in the game |
 | `Dockerfile` | the image: pinned Godot and tini, linux/amd64 and linux/arm64 |
 
 The scripts load each other by relative path, so they work here, in the image, and from whatever folder a game copies them into. The commands below run from this folder.
@@ -146,6 +147,10 @@ godot --headless --path . --script tests/test_relay_metrics.gd
 
 ```bash
 godot --headless --path . --script tests/test_relay_timeout.gd
+```
+
+```bash
+godot --headless --path . --script tests/test_relay_send_error.gd
 ```
 
 ## Check a relay
