@@ -64,6 +64,9 @@ jobs:
 
       - uses: docker/setup-buildx-action@v3
 
+      # Reads the cache but doesn't write it: the multi-arch build below saves
+      # both architectures, and a write here would replace that with amd64
+      # alone, so every run rebuilt and re-uploaded arm64.
       - name: Build for the smoke test
         uses: docker/build-push-action@v6
         with:
@@ -72,7 +75,6 @@ jobs:
           load: true
           tags: relay:test
           cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       - name: Smoke test the image
         run: |
